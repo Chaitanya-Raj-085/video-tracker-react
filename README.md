@@ -7,6 +7,10 @@ A Vite + React + JavaScript project migrated from the supplied Video Learning Tr
 - Node.js 18 or newer
 - A modern Chromium-based browser is recommended for local folder access (File System Access API)
 
+## Study activity
+
+The compact monthly heat map opens a yearly activity calendar. Select a day to compare study time across loaded course folders. The calendar reads the existing `dailyWatch` history in each course's `.video-learning-progress.json`; folders without current read access are identified as unavailable.
+
 ## Setup
 
 ```bash

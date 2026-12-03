@@ -66,6 +66,12 @@
         let progressMap = {}; // id -> {duration, currentTime, completed, lastWatched}
         let dailyWatch = {}; // YYYY-MM-DD -> seconds watched
         let dailyGoalSeconds = 2 * 3600;
+        let studyWatchByCourse = {};
+        let studyHistoryUnavailable = [];
+        let studyCalendarYear = new Date().getFullYear();
+        let studySelectedDay = dateKey();
+        let studyCalendarExpanded = false;
+        let studyHistoryRequest = 0;
         let lastTrackedPlayerTime = null;
         let currentFilter = "all";
         let searchQuery = "";
@@ -103,6 +109,11 @@
         /* ================= DOM refs ================= */
         const $ = (id) => document.getElementById(id);
         const courseBar = $("courseBar");
+        const studyActivity = $("studyActivity");
+        const studyMonthTrigger = $("studyMonthTrigger");
+        const studyMonthStrip = $("studyMonthStrip");
+        const studyCalendarPanel = $("studyCalendarPanel");
+        const studyWeekGrid = $("studyWeekGrid");
         const placeholder = $("placeholder");
         const mainSection = $("mainSection");
         const videoListEl = $("videoList");
@@ -1162,6 +1173,7 @@
           addChip.innerHTML = `<span>＋</span><span>${courses.length ? "Add folder" : "Select Course Folder"}</span>`;
           addChip.addEventListener("click", addFolderViaPicker);
           courseBar.appendChild(addChip);
+          renderStudyActivity();
         }
 
         async function removeCourse(id) {
@@ -1197,6 +1209,7 @@
             mainSection.hidden = true;
             placeholder.hidden = false;
           }
+          await refreshStudyHistory();
         }
 
         /* ================= Adding / selecting a course ================= */
@@ -1362,6 +1375,7 @@
 
           renderCourseBar();
           renderAll();
+          await refreshStudyHistory();
           if (resumeTarget) scrollListRowIntoView(resumeTarget.video.id);
           ensureDurations(allVideos);
         }
@@ -1659,6 +1673,290 @@
           if (!Number.isFinite(seconds) || seconds <= 0) return;
           const key = dateKey();
           dailyWatch[key] = (Number(dailyWatch[key]) || 0) + seconds;
+          if (activeCourseId) {
+            const courseWatch =
+              studyWatchByCourse[activeCourseId] ||
+              (studyWatchByCourse[activeCourseId] = {});
+            courseWatch[key] = dailyWatch[key];
+          }
+          updateStudyDayElements(key);
+          if (studyCalendarExpanded && studySelectedDay === key)
+            renderStudyDayDetails();
+        }
+
+        function getStudySeconds(day) {
+          return courses.reduce(
+            (total, course) =>
+              total +
+              Math.max(
+                0,
+                Number((studyWatchByCourse[course.id] || {})[day]) || 0,
+              ),
+            0,
+          );
+        }
+
+        function studyLevel(seconds) {
+          if (seconds <= 0) return 0;
+          if (seconds < 3600) return 1;
+          if (seconds < 7200) return 2;
+          if (seconds < 14400) return 3;
+          return 4;
+        }
+
+        function studyDateLabel(day) {
+          return new Date(`${day}T12:00:00`).toLocaleDateString([], {
+            weekday: "long",
+            month: "long",
+            day: "numeric",
+            year: "numeric",
+          });
+        }
+
+        function updateStudyDayElements(day) {
+          const seconds = getStudySeconds(day);
+          document
+            .querySelectorAll(`[data-study-day="${day}"]`)
+            .forEach((el) => {
+              el.dataset.level = String(studyLevel(seconds));
+              const label = `${studyDateLabel(day)} · ${formatHM(seconds)} study time`;
+              el.title = label;
+              if (el.classList.contains("study-week-day"))
+                el.setAttribute("aria-label", label);
+            });
+        }
+
+        function renderStudyMonthStrip() {
+          const now = new Date();
+          const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
+          const dayCount = new Date(
+            now.getFullYear(),
+            now.getMonth() + 1,
+            0,
+          ).getDate();
+          $("studyMonthLabel").textContent = now.toLocaleDateString([], {
+            month: "long",
+            year: "numeric",
+          });
+          studyMonthStrip.replaceChildren();
+          for (let day = 1; day <= dayCount; day++) {
+            const date = new Date(
+              firstDay.getFullYear(),
+              firstDay.getMonth(),
+              day,
+            );
+            const key = dateKey(date);
+            const cell = document.createElement("span");
+            cell.className = "study-day-cell";
+            cell.dataset.studyDay = key;
+            cell.dataset.level = String(studyLevel(getStudySeconds(key)));
+            cell.textContent = String(day);
+            cell.title = `${studyDateLabel(key)} · ${formatHM(getStudySeconds(key))} study time`;
+            studyMonthStrip.appendChild(cell);
+          }
+        }
+
+        function renderStudyYearGrid() {
+          $("studyYearLabel").textContent = String(studyCalendarYear);
+          $("studyNextYear").disabled =
+            studyCalendarYear >= new Date().getFullYear();
+          const firstOfYear = new Date(studyCalendarYear, 0, 1);
+          const firstWeek = new Date(
+            studyCalendarYear,
+            0,
+            1 - firstOfYear.getDay(),
+          );
+          const lastOfYear = new Date(studyCalendarYear, 11, 31);
+          const weekCount =
+            Math.ceil((lastOfYear - firstWeek + 86400000) / 604800000);
+          const monthLabels = $("studyMonthLabels");
+          monthLabels.replaceChildren();
+          monthLabels.style.setProperty("--study-week-count", weekCount);
+          studyWeekGrid.replaceChildren();
+          studyWeekGrid.style.setProperty("--study-week-count", weekCount);
+
+          for (let month = 0; month < 12; month++) {
+            const monthStart = new Date(studyCalendarYear, month, 1);
+            const nextMonthStart = new Date(studyCalendarYear, month + 1, 1);
+            const startWeek = Math.floor(
+              (monthStart - firstWeek) / 604800000,
+            );
+            const nextWeek = Math.min(
+              weekCount,
+              Math.floor((nextMonthStart - firstWeek) / 604800000),
+            );
+            const label = document.createElement("span");
+            label.className = "study-month-label";
+            label.textContent = monthStart.toLocaleDateString([], {
+              month: "short",
+            });
+            label.style.gridColumn = `${startWeek + 1} / span ${Math.max(
+              1,
+              nextWeek - startWeek,
+            )}`;
+            monthLabels.appendChild(label);
+          }
+
+          for (let week = 0; week < weekCount; week++) {
+            const column = document.createElement("div");
+            column.className = "study-week-column";
+            for (let weekday = 0; weekday < 7; weekday++) {
+              const date = new Date(
+                firstWeek.getFullYear(),
+                firstWeek.getMonth(),
+                firstWeek.getDate() + week * 7 + weekday,
+              );
+              if (date.getFullYear() !== studyCalendarYear) {
+                const empty = document.createElement("span");
+                empty.className = "study-week-day empty";
+                empty.setAttribute("aria-hidden", "true");
+                column.appendChild(empty);
+                continue;
+              }
+              const key = dateKey(date);
+              const seconds = getStudySeconds(key);
+              const button = document.createElement("button");
+              button.type = "button";
+              button.className = "study-week-day";
+              button.dataset.studyDay = key;
+              button.dataset.day = key;
+              button.dataset.level = String(studyLevel(seconds));
+              button.title = `${studyDateLabel(key)} · ${formatHM(seconds)} study time`;
+              button.setAttribute(
+                "aria-label",
+                `${studyDateLabel(key)} · ${formatHM(seconds)} study time`,
+              );
+              button.setAttribute(
+                "aria-pressed",
+                String(key === studySelectedDay),
+              );
+              column.appendChild(button);
+            }
+            studyWeekGrid.appendChild(column);
+          }
+          renderStudyDayDetails();
+        }
+
+        function renderStudyDayDetails() {
+          const heading = $("studyDayHeading");
+          const totalEl = $("studyDayTotal");
+          const bars = $("studyCourseBars");
+          const day = studySelectedDay;
+          const coursesWithData = courses.filter(
+            (course) => studyWatchByCourse[course.id],
+          );
+          heading.textContent = `${studyDateLabel(day)} · study time by course`;
+          const dayTotal = coursesWithData.reduce(
+            (total, course) =>
+              total +
+              Math.max(
+                0,
+                Number(studyWatchByCourse[course.id][day]) || 0,
+              ),
+            0,
+          );
+          totalEl.textContent = `Total · ${formatHM(dayTotal)}`;
+          bars.replaceChildren();
+
+          if (!coursesWithData.length) {
+            const message = document.createElement("p");
+            message.className = "study-no-data";
+            message.textContent =
+              "No readable course study history is available for this date.";
+            bars.appendChild(message);
+            return;
+          }
+
+          const values = coursesWithData.map((course) => ({
+            course,
+            seconds: Math.max(
+              0,
+              Number(studyWatchByCourse[course.id][day]) || 0,
+            ),
+          }));
+          const maxSeconds = Math.max(...values.map((entry) => entry.seconds), 1);
+          values.forEach(({ course, seconds }) => {
+            const row = document.createElement("div");
+            row.className = "study-course-row";
+            const name = document.createElement("span");
+            name.className = "study-course-name";
+            name.textContent = course.name;
+            name.title = course.name;
+            const track = document.createElement("div");
+            track.className = "study-course-track";
+            track.setAttribute("aria-hidden", "true");
+            const fill = document.createElement("div");
+            fill.className = "study-course-fill";
+            fill.style.width = `${(seconds / maxSeconds) * 100}%`;
+            track.appendChild(fill);
+            const time = document.createElement("span");
+            time.className = "study-course-time";
+            time.textContent = formatHM(seconds);
+            row.append(name, track, time);
+            bars.appendChild(row);
+          });
+        }
+
+        function renderStudyActivity() {
+          studyActivity.hidden = courses.length === 0;
+          renderStudyMonthStrip();
+          if (studyCalendarExpanded) renderStudyYearGrid();
+          const includedCount = courses.filter(
+            (course) => studyWatchByCourse[course.id],
+          ).length;
+          $("studyHistoryStatus").textContent = studyHistoryUnavailable.length
+            ? `Included ${includedCount} of ${courses.length} courses. Could not read: ${studyHistoryUnavailable.join(", ")}. Reopen those folders to include their history.`
+            : `Study time from ${includedCount} loaded course${includedCount === 1 ? "" : "s"}.`;
+        }
+
+        async function refreshStudyHistory() {
+          const request = ++studyHistoryRequest;
+          const byCourse = {};
+          const unavailable = [];
+          for (const course of courses) {
+            if (course.id === activeCourseId) {
+              byCourse[course.id] = { ...dailyWatch };
+              if (folderProgressSaveBlocked) unavailable.push(course.name);
+              continue;
+            }
+            if (!course.persist || !course.handle) {
+              unavailable.push(course.name);
+              continue;
+            }
+            try {
+              const permission = await course.handle.queryPermission({
+                mode: "read",
+              });
+              if (permission !== "granted") {
+                unavailable.push(course.name);
+                continue;
+              }
+              const result = await loadFolderState(course);
+              if (result.status === "missing") {
+                byCourse[course.id] = {};
+              } else if (result.status === "loaded") {
+                byCourse[course.id] = result.state.dailyWatch || {};
+              } else {
+                unavailable.push(course.name);
+                console.warn(
+                  `Could not read study history for ${course.name}:`,
+                  result.error || result.status,
+                );
+              }
+            } catch (error) {
+              unavailable.push(course.name);
+              console.warn(
+                `Could not read study history for ${course.name}:`,
+                error,
+              );
+            }
+          }
+          if (request !== studyHistoryRequest) return;
+          if (activeCourseId && courses.some((c) => c.id === activeCourseId))
+            byCourse[activeCourseId] = { ...dailyWatch };
+          studyWatchByCourse = byCourse;
+          studyHistoryUnavailable = unavailable;
+          renderStudyActivity();
         }
 
         function renderDashboard() {
@@ -2625,6 +2923,44 @@
           setSidebarHidden(true);
         });
 
+        studyMonthTrigger.addEventListener("click", async () => {
+          studyCalendarExpanded = !studyCalendarExpanded;
+          studyCalendarPanel.hidden = !studyCalendarExpanded;
+          studyMonthTrigger.setAttribute(
+            "aria-expanded",
+            String(studyCalendarExpanded),
+          );
+          if (studyCalendarExpanded) {
+            renderStudyYearGrid();
+            await refreshStudyHistory();
+          }
+        });
+        $("studyPreviousYear").addEventListener("click", () => {
+          studyCalendarYear--;
+          studySelectedDay = `${studyCalendarYear}-01-01`;
+          renderStudyYearGrid();
+        });
+        $("studyNextYear").addEventListener("click", () => {
+          if (studyCalendarYear >= new Date().getFullYear()) return;
+          studyCalendarYear++;
+          studySelectedDay = `${studyCalendarYear}-01-01`;
+          renderStudyYearGrid();
+        });
+        studyWeekGrid.addEventListener("click", (event) => {
+          const button = event.target.closest("[data-day]");
+          if (!button) return;
+          studySelectedDay = button.dataset.day;
+          studyWeekGrid
+            .querySelectorAll("[data-day]")
+            .forEach((dayButton) =>
+              dayButton.setAttribute(
+                "aria-pressed",
+                String(dayButton === button),
+              ),
+            );
+          renderStudyDayDetails();
+        });
+
         // Capture playback shortcuts before the browser's native <video> controls.
         // This prevents Space/Arrow keys from being handled twice (once by this app and
         // once by Chrome's media controls), which can make pause/play appear unreliable.
@@ -2759,6 +3095,7 @@
           }
 
           renderCourseBar();
+          await refreshStudyHistory();
 
           const lastId = localStorage.getItem(ACTIVE_COURSE_KEY);
           const lastCourse = courses.find((c) => c.id === lastId);
