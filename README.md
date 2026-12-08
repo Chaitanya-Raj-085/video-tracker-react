@@ -29,12 +29,14 @@ npm run preview
 
 On Windows, pull the branch and run:
 
+To build it locally, run:
+
 ```bash
 npm ci
 npm run desktop:win
 ```
 
-The installer is created in `release/`. Run it once; it creates Start Menu and desktop icons. After installation, launch **Video Learning Tracker** from either icon—no terminal, browser, or local development server is needed. The installed app works offline, and course videos remain in their selected local folders.
+The installer is created in `release/`. You can also download the ready-made installer without building it: open the repository's **Actions** tab, choose the latest successful **Windows installer** run, and download the `video-learning-tracker-windows-installer` artifact. Extract the downloaded ZIP and run the `.exe` inside. The installer creates Start Menu and desktop icons. After installation, launch **Video Learning Tracker** from either icon—no terminal, browser, or local development server is needed. The installed app works offline, and course videos remain in their selected local folders.
 
 For a quick desktop test without building the Windows installer, run `npm run desktop`. This builds the app and opens it directly.
 
