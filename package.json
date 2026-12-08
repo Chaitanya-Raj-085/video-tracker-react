@@ -9,7 +9,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "desktop": "npm run build && electron .",
-    "desktop:win": "npm run build && electron-builder --win nsis"
+    "desktop:win": "npm run build && electron-builder --win nsis --publish never"
   },
   "dependencies": {
     "react": "^18.3.1",
