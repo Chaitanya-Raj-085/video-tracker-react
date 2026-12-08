@@ -25,6 +25,10 @@ npm run build
 npm run preview
 ```
 
+## Install for offline use
+
+Build and preview the production app with `npm run build && npm run preview`, then open the HTTPS or localhost address in Chrome or Edge and choose **Install app** (or the browser's install option). After the first online load, the app shell is cached and can launch offline. Course videos are not copied into the app cache; keep them in the selected local course folder for offline playback. Reopen a course folder while online if the browser asks you to restore folder access.
+
 ## Project layout
 
 - `src/App.jsx` — React application composition

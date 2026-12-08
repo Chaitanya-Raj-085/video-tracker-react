@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import Header from "./components/Header.jsx";
 import CourseWorkspace from "./components/CourseWorkspace.jsx";
+import PwaInstall from "./components/PwaInstall.jsx";
 import Toast from "./components/Toast.jsx";
 import "./styles/global.css";
 
@@ -10,6 +11,12 @@ export default function App() {
     import("./legacy/initializeLegacyApp.js").catch((error) => {
       console.error("Failed to initialize Video Learning Tracker", error);
     });
+
+    if (import.meta.env.PROD && "serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch((error) => {
+        console.warn("Could not register the offline app worker", error);
+      });
+    }
   }, []);
 
   return (
@@ -18,6 +25,7 @@ export default function App() {
         <Header />
         <CourseWorkspace />
       </div>
+      <PwaInstall />
       <Toast />
     </>
   );
