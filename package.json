@@ -2,11 +2,14 @@
   "name": "video-learning-tracker",
   "private": true,
   "version": "1.0.0",
+  "description": "A private, local-first video learning tracker.",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "desktop": "npm run build && electron .",
+    "desktop:win": "npm run build && electron-builder --win nsis"
   },
   "dependencies": {
     "react": "^18.3.1",
@@ -14,6 +17,40 @@
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.4",
+    "electron": "^35.1.5",
+    "electron-builder": "^26.0.12",
     "vite": "^5.4.11"
+  },
+  "main": "electron/main.cjs",
+  "build": {
+    "appId": "com.chaitanyaraj.videolearningtracker",
+    "productName": "Video Learning Tracker",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "public/app.ico",
+        "to": "app.ico"
+      }
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "public/app.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  },
+  "allowScripts": {
+    "electron@35.7.5": true
   }
 }

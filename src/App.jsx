@@ -12,7 +12,11 @@ export default function App() {
       console.error("Failed to initialize Video Learning Tracker", error);
     });
 
-    if (import.meta.env.PROD && "serviceWorker" in navigator) {
+    if (
+      import.meta.env.PROD &&
+      ["http:", "https:"].includes(window.location.protocol) &&
+      "serviceWorker" in navigator
+    ) {
       navigator.serviceWorker.register("/sw.js").catch((error) => {
         console.warn("Could not register the offline app worker", error);
       });

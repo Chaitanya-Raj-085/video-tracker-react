@@ -25,9 +25,20 @@ npm run build
 npm run preview
 ```
 
-## Install for offline use
+## Windows desktop app
 
-Build and preview the production app with `npm run build && npm run preview`, then open the HTTPS or localhost address in Chrome or Edge and choose **Install app** (or the browser's install option). After the first online load, the app shell is cached and can launch offline. Course videos are not copied into the app cache; keep them in the selected local course folder for offline playback. Reopen a course folder while online if the browser asks you to restore folder access.
+On Windows, pull the branch and run:
+
+```bash
+npm ci
+npm run desktop:win
+```
+
+The installer is created in `release/`. Run it once; it creates Start Menu and desktop icons. After installation, launch **Video Learning Tracker** from either icon—no terminal, browser, or local development server is needed. The installed app works offline, and course videos remain in their selected local folders.
+
+For a quick desktop test without building the Windows installer, run `npm run desktop`. This builds the app and opens it directly.
+
+The browser version can still be installed separately as an offline-capable PWA from Chrome or Edge.
 
 ## Project layout
 
