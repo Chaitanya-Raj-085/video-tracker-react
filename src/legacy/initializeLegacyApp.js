@@ -1666,9 +1666,6 @@
           const d = String(date.getDate()).padStart(2, "0");
           return `${y}-${m}-${d}`;
         }
-        function getTodayWatchSeconds() {
-          return Math.max(0, Number(dailyWatch[dateKey()]) || 0);
-        }
         function addTodayWatch(seconds) {
           if (!Number.isFinite(seconds) || seconds <= 0) return;
           const key = dateKey();
@@ -1680,6 +1677,7 @@
             courseWatch[key] = dailyWatch[key];
           }
           updateStudyDayElements(key);
+          if (key === dateKey()) renderStudyTodaySummary();
           if (studyCalendarExpanded && studySelectedDay === key)
             renderStudyDayDetails();
         }
@@ -1901,12 +1899,20 @@
           studyActivity.hidden = courses.length === 0;
           renderStudyMonthStrip();
           if (studyCalendarExpanded) renderStudyYearGrid();
+          renderStudyTodaySummary();
           const includedCount = courses.filter(
             (course) => studyWatchByCourse[course.id],
           ).length;
           $("studyHistoryStatus").textContent = studyHistoryUnavailable.length
             ? `Included ${includedCount} of ${courses.length} courses. Could not read: ${studyHistoryUnavailable.join(", ")}. Reopen those folders to include their history.`
             : `Study time from ${includedCount} loaded course${includedCount === 1 ? "" : "s"}.`;
+        }
+
+        function renderStudyTodaySummary() {
+          $("studyTodayWatched").textContent = formatHM(
+            getStudySeconds(dateKey()),
+          );
+          $("dailyGoalLabel").textContent = formatHM(dailyGoalSeconds);
         }
 
         async function refreshStudyHistory() {
@@ -2009,12 +2015,6 @@
             missing > 0
               ? `Total includes ${s.durationKnownCount} of ${allVideos.length} videos. ${missing} video(s) with unreadable duration metadata are excluded.`
               : "Sum of the readable durations of all video files.";
-
-          const todaySeconds = getTodayWatchSeconds();
-          $("todayWatched").textContent = formatHM(todaySeconds);
-          $("dailyGoalLabel").textContent = formatHM(dailyGoalSeconds);
-          $("todayProgressFill").style.width =
-            `${Math.min(100, dailyGoalSeconds ? (todaySeconds / dailyGoalSeconds) * 100 : 0)}%`;
 
           if (s.allCompleted && !celebrated) {
             celebrated = true;

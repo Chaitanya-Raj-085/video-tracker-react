@@ -9,7 +9,7 @@ A Vite + React + JavaScript project migrated from the supplied Video Learning Tr
 
 ## Study activity
 
-The compact monthly heat map opens a yearly activity calendar. Select a day to compare study time across loaded course folders. The calendar reads the existing `dailyWatch` history in each course's `.video-learning-progress.json`; folders without current read access are identified as unavailable.
+The compact monthly heat map opens a yearly activity calendar. Select a day to compare study time across loaded course folders. Today's combined study time appears beside the month strip. The calendar reads the existing `dailyWatch` history in each course's `.video-learning-progress.json`; folders without current read access are identified as unavailable.
 
 ## Setup
 

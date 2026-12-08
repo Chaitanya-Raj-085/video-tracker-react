@@ -1,20 +1,34 @@
 import React from "react";
 
 const markup = `<section class="study-activity" id="studyActivity" hidden aria-label="Study activity">
-  <button
-    type="button"
-    class="study-month-trigger"
-    id="studyMonthTrigger"
-    aria-expanded="false"
-    aria-controls="studyCalendarPanel"
-  >
-    <span class="study-month-heading">
-      <strong>Study activity</strong>
-      <span id="studyMonthLabel"></span>
-    </span>
-    <span class="study-month-strip" id="studyMonthStrip" aria-hidden="true"></span>
-    <span class="study-month-hint">Open yearly calendar <span aria-hidden="true">⌄</span></span>
-  </button>
+  <div class="study-activity-toolbar">
+    <button
+      type="button"
+      class="study-month-trigger"
+      id="studyMonthTrigger"
+      aria-expanded="false"
+      aria-controls="studyCalendarPanel"
+    >
+      <span class="study-month-heading">
+        <strong>Study activity</strong>
+        <span id="studyMonthLabel"></span>
+      </span>
+      <span class="study-month-strip" id="studyMonthStrip" aria-hidden="true"></span>
+      <span class="study-month-hint">Open yearly calendar <span aria-hidden="true">⌄</span></span>
+    </button>
+    <div class="study-today-summary" aria-label="Today's study time">
+      <span>Today</span>
+      <strong id="studyTodayWatched">0m</strong>
+      <button
+        type="button"
+        class="goal-btn"
+        id="dailyGoalBtn"
+        title="Change daily goal"
+      >
+        Goal <b id="dailyGoalLabel">2h</b> ✎
+      </button>
+    </div>
+  </div>
   <div class="study-calendar-panel" id="studyCalendarPanel" hidden>
     <div class="study-calendar-header">
       <div>
